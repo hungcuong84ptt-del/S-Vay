@@ -324,7 +324,7 @@ function loanForm(edit) {
     moneyInput('lT', 'Số tiền vay', L.soTien) + dateInput('lV', 'Ngày vay', L.ngayVay) +
     '<div class="row"><div><label for="lS">Lãi suất</label><input id="lS" inputmode="decimal" placeholder="VD: 10,5" value="' + (L.laiSuat ? pct(L.laiSuat) : '') + '"></div>' +
     '<div><label for="lU">Tính theo</label><select id="lU"><option value="y">%/năm</option><option value="m">%/tháng</option></select></div></div>' +
-    dateInput('lD', 'Ngày đáo hạn', L.ngayDaoHan).replace('<input ', '<input data-auto="' + (!L.ngayDaoHan || (L.ngayVay && L.ngayDaoHan === addMonths(L.ngayVay, 12)) ? 1 : 0) + '" ') +
+    dateInput('lD', 'Ngày đáo hạn', L.ngayDaoHan) +
     '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
 }
 function rateForm() {
@@ -338,7 +338,7 @@ const readRate = (id, unit) => { let r = Number($(id).value.replace(',', '.')); 
 function autoDaoHan() {          // đáo hạn = ngày vay + 12 tháng, trừ khi khách đã tự sửa
   const v = $('#lV'), d = $('#lD'); if (!v || !d) return;
   const iso = readDate(v.value);
-  if (iso && d.dataset.auto !== '0') { d.value = fmtD(addMonths(iso, 12)); d.dataset.auto = '1'; }
+  if (iso && d.dataset.sua !== '1') d.value = fmtD(addMonths(iso, 12));
 }
 document.addEventListener('input', e => {
   const el = e.target;
@@ -347,9 +347,10 @@ document.addEventListener('input', e => {
     el.value = fmtTyping(el.value);
     if (el.id === 'tF' || el.id === 'tL') laiCalc();
     if (el.id === 'lV') autoDaoHan();
-    if (el.id === 'lD') el.dataset.auto = el.value ? '0' : '1';
+    if (el.id === 'lD') el.dataset.sua = el.value ? '1' : '';
   }
 });
+document.addEventListener('focusin', e => { if (e.target.id === 'lD' && !e.target.value) autoDaoHan(); });
 document.addEventListener('focusout', e => {      // gõ 301126 → 30/11/2026
   const el = e.target;
   if (el.classList && el.classList.contains('date')) { const iso = readDate(el.value); if (iso) el.value = fmtD(iso); if (el.id === 'tF' || el.id === 'tL') laiCalc(); if (el.id === 'lV') autoDaoHan(); }

@@ -98,7 +98,8 @@ textarea{width:100%;min-height:120px;font-size:15px;border-radius:12px;border:2p
     <button role="tab" data-t="sl" aria-selected="false">Sao lưu</button>
   </nav>
   <main id="view"></main>
-  <p style="text-align:center;color:var(--mute);font-size:14px;margin-top:28px">Bản cập nhật 30/11/2026 (3)</p>
+  <button class="full" id="bUpd" style="margin-top:28px">⟳ Cập nhật phiên bản mới</button>
+  <p id="ver" style="text-align:center;color:var(--mute);font-size:15px;margin:10px 0 0"></p>
 </div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -177,6 +178,7 @@ const pct = v => String(v).replace('.', ',');
 const todayS = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const KEY = 'qtd-loans-v2';
+const PHIEN_BAN = '30/11/2026 (5)';
 
 /* ---- Ô ngày: gõ 30112026 → 30/11/2026 ---- */
 function fmtTyping(v) {
@@ -251,8 +253,8 @@ function vGd(L, R) {
   const list = tx.length ? tx.map(t => {
     const p = per[t.id];
     return '<div class="it"><span class="t">' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + '</span><span class="a num">' + money(t.amount) + ' đ</span>' +
-      '<span class="s">Ngày ' + fmtD(t.date) + '</span>' +
-      (t.type === 'lai' && t.laiDen ? '<span class="s">Lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + '</span>' : '') +
+      '<span class="s">Ngày trả ' + fmtD(t.date) + '</span>' +
+      (t.type === 'lai' && t.laiDen ? '<span class="s">Trả lãi đến ngày <b style="color:var(--ink)">' + fmtD(t.laiDen) + '</b></span>' : '') +
       '<button class="link" data-x="del" data-id="' + esc(t.id) + '">' + (armed === t.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button></div>';
   }).join('') : '<div class="empty">Không có lần trả nào</div>';
   return '<div class="card" style="padding:14px 16px"><div class="sh">Tra cứu</div>' +
@@ -424,7 +426,7 @@ function exportText(L, R) {
   const tx = L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? -1 : 1);
   return ['HĐ ' + L.soHD + (L.tenKH ? ' – ' + L.tenKH : ''), 'Vay ' + money(L.soTien) + ' đ ngày ' + fmtD(L.ngayVay), '',
     ...tx.map(t => { const p = per[t.id];
-      return fmtD(t.date) + ': ' + (t.type === 'goc' ? 'Trả gốc ' : 'Trả lãi ') + money(t.amount) + ' đ' + (t.laiDen ? ' (lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + ')' : ''); }),
+      return fmtD(t.date) + ': ' + (t.type === 'goc' ? 'Trả gốc ' : 'Trả lãi ') + money(t.amount) + ' đ' + (t.laiDen ? ' (đến ngày ' + fmtD(t.laiDen) + ')' : ''); }),
     '', 'Dư nợ gốc: ' + money(R.soDu) + ' đ',
     R.next ? 'Lãi phải trả đến ' + fmtD(R.next.to) + ': ' + money(R.next.lai) + ' đ' : ''].filter((x, i, a) => x || a[i - 1]).join('\n');
 }
@@ -490,6 +492,17 @@ document.addEventListener('change', e => {
   if (e.target.id !== 'fFile' || !e.target.files[0]) return;
   const f = e.target.files[0]; e.target.value = '';
   f.text().then(s => { const d = parseBk(s); if (d) askRestore(d); else toast('Tệp này không phải tệp sao lưu Sổ vay'); }).catch(() => toast('Không đọc được tệp'));
+});
+/* ---- Nút cập nhật: xoá bản cũ đã lưu, tải bản mới nhất (dữ liệu khách không bị ảnh hưởng) ---- */
+$('#ver').textContent = 'Phiên bản ' + PHIEN_BAN;
+try { if (sessionStorage.getItem('sv-upd')) { sessionStorage.removeItem('sv-upd'); setTimeout(() => toast('Đang dùng phiên bản ' + PHIEN_BAN), 300); } } catch (e) {}
+$('#bUpd').addEventListener('click', async () => {
+  if (!navigator.onLine) return toast('Cần bật mạng để cập nhật');
+  const b = $('#bUpd'); b.disabled = true; b.textContent = 'Đang cập nhật…';
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+  try { sessionStorage.setItem('sv-upd', '1'); } catch (e) {}
+  location.replace(location.pathname + '?v=' + Date.now());
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Enter' && (e.target.id === 'qF' || e.target.id === 'qT')) document.querySelector('[data-x=search]').click(); });
 render();

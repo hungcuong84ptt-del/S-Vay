@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f1d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sổ theo dõi khoản vay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Sổ vay">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rõ ràng, tin cậy, như cuốn sổ vay của Quỹ — con số là chính.
+   IDEA: bìa sổ vay màu đỏ đô, mở ra là các trang kỳ lãi.
+   PICTURE: thẻ bìa sổ với số dư gốc to, lãi kỳ này và hạn trả.
+   COLOUR and TYPE: đỏ đô #8f1d2c, giấy trắng ngà, điểm nhấn vàng; Be Vietnam Pro, số tabular.
+   LAYOUT: một cột cho điện thoại; bìa sổ → nút thao tác → tab Kỳ lãi / Giao dịch / Hợp đồng. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f3ee,#14100f);--paper:light-dark(#ffffff,#1f1918);--ink:light-dark(#1d1716,#f1ebe8);
+ --mute:light-dark(#6d6361,#b3a8a5);--line:light-dark(#e6dfd8,#352c2a);
+ --cover:#8f1d2c;--cover2:#6e1421;--gold:#f0c35a;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1f6f4a,#7fd6a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 90px}
+header.top{background:var(--cover2);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+header.top b{font-size:15px;font-weight:600}header.top small{opacity:.8;font-size:13px;display:block}
+.cover{background:linear-gradient(160deg,var(--cover),var(--cover2));color:#fff;border-radius:0 0 22px 22px;padding:18px 18px 22px;margin:0 -14px;box-shadow:0 8px 24px rgba(80,10,20,.25);position:relative}
+.cover::after{content:"";position:absolute;inset:10px;border:1px solid rgba(240,195,90,.35);border-radius:0 0 16px 16px;pointer-events:none}
+.pick{display:flex;gap:8px;align-items:center}
+.pick select{flex:1;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px;font:inherit;font-size:16px;min-height:44px}
+.pick select option{color:#111}
+.lbl{font-size:13px;opacity:.85;margin-top:16px}
+.big{font-size:clamp(32px,10vw,46px);font-weight:700;line-height:1.05;letter-spacing:-.5px}
+.big span{font-size:.45em;font-weight:500;opacity:.85}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.cell{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.cell .v{font-size:19px;font-weight:600}.cell .s{font-size:13px;opacity:.85}
+.warn{margin-top:12px;background:var(--gold);color:#3a2300;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:500}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+button{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 14px;cursor:pointer}
+button.pri{background:var(--cover);border-color:var(--cover);color:#fff;font-weight:600}
+button.gold{background:var(--gold);border-color:var(--gold);color:#3a2300;font-weight:600}
+button.link{border:0;background:none;color:var(--cover);padding:8px;min-height:auto;text-decoration:underline}
+:root:not([data-theme=light]) button.link{color:light-dark(var(--cover),var(--gold))}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tabs{display:flex;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:5px;position:sticky;top:6px;z-index:5}
+.tabs button{flex:1;border:0;padding:8px 6px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--cover);color:#fff;font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card h3{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mute{color:var(--mute);font-size:14px}
+.seg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px dashed var(--line);font-size:15px}
+.seg .f{color:var(--mute);font-size:13px;grid-column:1/-1}
+.tot{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line);font-weight:600;flex-wrap:wrap}
+.tag{font-size:13px;border-radius:99px;padding:2px 10px;font-weight:500;white-space:nowrap}
+.t-ok{background:light-dark(#e3f3ea,#183526);color:var(--ok)}.t-bad{background:light-dark(#fbe4e2,#3d1a18);color:var(--bad)}.t-cur{background:light-dark(#fdf1d4,#3a2f14);color:light-dark(#7a5300,var(--gold))}
+.tx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.tx:first-of-type{border-top:0}
+.dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.d-goc{background:var(--cover)}.d-lai{background:#b3841c}
+.tx .a{font-weight:600;text-align:right}
+.tx .del{grid-column:3;justify-self:end;font-size:13px;padding:2px 4px}
+.empty{text-align:center;color:var(--mute);padding:24px 8px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--paper);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px 24px;max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:20px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+textarea{min-height:110px;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg2 button[aria-pressed=true]{background:var(--cover);color:#fff;border-color:var(--cover);font-weight:600}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90vw}
+.toast.on{opacity:1}
+.info dt{color:var(--mute);font-size:14px;margin-top:10px}.info dd{margin:0;font-weight:500}
+.note{font-size:13px;color:var(--mute);margin-top:18px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><b id="tenQuy"></b><small>ĐT: <a id="hotline" style="color:#fff"></a></small></div>
+</header>
+<div class="wrap">
+  <section class="cover" aria-label="Tóm tắt khoản vay">
+    <div class="pick">
+      <select id="sel" aria-label="Chọn hợp đồng"></select>
+    </div>
+    <div id="sum"></div>
+  </section>
+
+  <div class="btns">
+    <button class="pri" id="bGoc">+ Trả gốc</button>
+    <button class="gold" id="bLai">+ Trả lãi</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="ky" aria-selected="true">Kỳ lãi</button>
+    <button role="tab" data-t="gd" aria-selected="false">Giao dịch</button>
+    <button role="tab" data-t="hd" aria-selected="false">Hợp đồng</button>
+  </nav>
+  <main id="view"></main>
+
+  <p class="note">Số liệu chỉ để khách hàng tự theo dõi. Khi trả lãi, chọn "Trả lãi đến ngày": tiền lãi tính từ ngày đã trả lãi lần trước đến ngày đó, theo công thức (Số dư × Lãi suất năm ÷ 365) × Số ngày, tổng tiền lãi làm tròn đến 500 đồng. Ví dụ đã trả lãi đến 30/09/2026, lần này chọn đến 30/10/2026 thì tính 30 ngày. Nếu có trả gốc trong khoảng đó, số dư cũ tính đến ngày trả gốc, số dư mới tính từ ngày trả gốc. Số tiền chính xác theo thông báo của Quỹ.</p>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ===== CẤU HÌNH — sửa 2 dòng này nếu cần ===== */
+const TEN_QUY = 'Phan Cương';
+const HOTLINE = '0962.901.901';
+/* ============================================= */
+
+
+const DAY = 86400000;
+const toD = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const toS = t => new Date(t).toISOString().slice(0, 10);
+const fmtD = s => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const days = (a, b) => Math.round((toD(b) - toD(a)) / DAY);
+function addMonths(s, k) {
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + k, 1));
+  const dim = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, dim));
+  return toS(t.getTime());
+}
+const gocList = loan => loan.txs.filter(t => t.type === 'goc').sort((a, b) => a.date < b.date ? -1 : 1);
+const balAt = (loan, s) => loan.soTien - gocList(loan).filter(g => g.date <= s).reduce((x, g) => x + g.amount, 0);
+// Lãi từ ngày `from` đến ngày `to`: tách đoạn tại mỗi ngày trả gốc.
+// Mỗi đoạn = (Số dư × Lãi suất năm ÷ 365) × Số ngày.
+function interest(loan, from, to) {
+  const r = loan.laiSuat / 100;
+  const cuts = [from, ...gocList(loan).filter(g => g.date > from && g.date < to).map(g => g.date), to]
+    .filter((v, i, a) => a.indexOf(v) === i);
+  const segs = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const n = days(cuts[i], cuts[i + 1]), bal = balAt(loan, cuts[i]);
+    segs.push({ from: cuts[i], to: cuts[i + 1], n, bal, raw: bal * r / 365 * n, lai: Math.round(bal * r / 365 * n) });
+  }
+  const raw = segs.reduce((x, s) => x + s.raw, 0);
+  // Tổng lãi làm tròn đến 500 đồng gần nhất
+  return { from, to, n: Math.max(0, days(from, to)), segs, chuaTron: Math.round(raw), lai: Math.round(raw / 500) * 500 };
+}
+// Chuỗi kỳ lãi: mỗi lần trả lãi đến ngày X thì kỳ sau bắt đầu từ X.
+function calc(loan, today) {
+  const lai = loan.txs.filter(t => t.type === 'lai' && t.laiDen).sort((a, b) => a.laiDen < b.laiDen ? -1 : 1);
+  const periods = [];
+  let prev = loan.ngayVay;
+  for (const t of lai) {
+    const from = t.laiTu || prev;          // ngày "đã trả lãi đến" khách tự sửa (nếu có)
+    if (t.laiDen <= from) continue;
+    periods.push({ ...interest(loan, from, t.laiDen), tx: t, paid: t.amount, sua: !!(t.laiTu && t.laiTu !== prev), prev });
+    prev = t.laiDen;
+  }
+  const soDu = balAt(loan, today), duCuoi = balAt(loan, prev);
+  let next = null, tamTinh = null;
+  if (duCuoi > 0) {
+    let end = addMonths(prev, 1);
+    if (loan.ngayDaoHan && end > loan.ngayDaoHan && loan.ngayDaoHan > prev) end = loan.ngayDaoHan;
+    next = interest(loan, prev, end);
+    if (today > prev) tamTinh = interest(loan, prev, today);
+  }
+  return {
+    periods, next, tamTinh, laiDenCuoi: prev, soDu,
+    quaHan: !!(next && today > next.to),
+    gocDaTra: loan.soTien - balAt(loan, '9999-12-31'),
+    laiDaTra: loan.txs.filter(t => t.type === 'lai').reduce((x, t) => x + t.amount, 0),
+  };
+}
+
+
+const $ = s => document.querySelector(s);
+const money = n => Math.round(n).toLocaleString('vi-VN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayS = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const KEY = 'qtd-loans-v2';
+
+let db = null;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!db || !Array.isArray(db.loans)) {
+  db = { cur: 'mau', loans: [{ id: 'mau', soHD: 'HĐ mẫu 01/2026', tenKH: 'Khách hàng mẫu (có thể xoá)', ngayVay: '2026-10-01', soTien: 100000000, laiSuat: 12, ngayDaoHan: '2027-10-01',
+    txs: [{ id: 'a', date: '2026-10-10', type: 'goc', amount: 20000000, note: '' }, { id: 'b', date: '2026-11-05', type: 'lai', laiDen: '2026-11-01', amount: 874500, note: '' }] }] };
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+const loan = () => db.loans.find(l => l.id === db.cur) || db.loans[0] || null;
+let tab = 'ky', armed = null;
+
+$('#tenQuy').textContent = TEN_QUY;
+$('#hotline').textContent = HOTLINE; $('#hotline').href = 'tel:' + HOTLINE.replace(/\D/g, '');
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+async function copy(text, ok) {
+  try { await navigator.clipboard.writeText(text); toast(ok); }
+  catch (e) { openSheet('<h2>Sao chép thủ công</h2><p class="mute">Bấm giữ vào ô dưới, chọn tất cả rồi sao chép.</p><textarea readonly>' + esc(text) + '</textarea><div class="act"><button data-x="close" style="grid-column:1/-1">Đóng</button></div>'); }
+}
+
+const ddmm = s => fmtD(s).slice(0, 5);
+const segHtml = (s, L) => '<div class="seg"><span class="f">' + fmtD(s.from) + ' → ' + fmtD(s.to) + ' (' + s.n + ' ngày)</span>' +
+  '<span class="num">' + money(s.bal) + ' × ' + String(L.laiSuat).replace('.', ',') + '% ÷ 365 × ' + s.n + '</span><b class="num">' + money(s.lai) + '</b></div>';
+
+const tronHtml = I => '<div class="seg"><span>Cộng</span><span class="num">' + money(I.chuaTron) + '</span><span class="f" style="grid-column:auto">Làm tròn đến 500 đ</span><span class="num">' + money(I.lai) + '</span></div>';
+
+function render() {
+  const sel = $('#sel');
+  sel.innerHTML = db.loans.map(l => '<option value="' + esc(l.id) + '"' + (l.id === db.cur ? ' selected' : '') + '>' + esc(l.soHD) + '</option>').join('') + '<option value="__new">+ Thêm hợp đồng vay</option>';
+  const L = loan();
+  if (!L) { $('#sum').innerHTML = '<p class="lbl">Chưa có hợp đồng nào.</p><button class="gold" data-x="newLoan" style="margin-top:10px">Thêm hợp đồng vay</button>'; $('#view').innerHTML = ''; return; }
+  db.cur = L.id;
+  const T = todayS(), R = calc(L, T), nx = R.next;
+  $('#sum').innerHTML =
+    '<div class="lbl">Dư nợ gốc hiện tại · ' + esc(L.tenKH || '') + '</div>' +
+    '<div class="big num">' + money(R.soDu) + ' <span>đ</span></div>' +
+    '<div class="s" style="opacity:.85;font-size:14px">Vay ' + money(L.soTien) + ' đ · ' + String(L.laiSuat).replace('.', ',') + '%/năm · ngày vay ' + fmtD(L.ngayVay) + '</div>' +
+    '<div class="grid2">' +
+      '<div class="cell"><div class="s">Đã trả lãi đến</div><div class="v num">' + (R.periods.length ? fmtD(R.laiDenCuoi) : 'Chưa trả') + '</div><div class="s">' + (R.periods.length ? '' : 'Lãi tính từ ' + fmtD(L.ngayVay)) + '</div></div>' +
+      '<div class="cell"><div class="s">Lãi kỳ tới' + (nx ? ' (' + ddmm(nx.from) + '–' + ddmm(nx.to) + ')' : '') + '</div><div class="v num">' + (nx ? money(nx.lai) + ' đ' : '—') + '</div><div class="s">' + (nx ? nx.n + ' ngày · hạn ' + fmtD(nx.to) : 'Đã tất toán') + '</div></div>' +
+    '</div>' +
+    (R.quaHan ? '<div class="warn">Đã quá hạn trả lãi (hạn ' + fmtD(nx.to) + '). Lãi tạm tính từ ' + fmtD(R.laiDenCuoi) + ' đến hôm nay: <b class="num">' + money(R.tamTinh.lai) + ' đ</b></div>' : '');
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
+  $('#view').innerHTML = tab === 'ky' ? vKy(L, R) : tab === 'gd' ? vGd(L, R) : vHd(L, R);
+}
+
+function vKy(L, R) {
+  let h = '';
+  if (R.next) h += '<div class="card"><h3><span>Kỳ tới: ' + fmtD(R.next.from) + ' → ' + fmtD(R.next.to) + '</span><span class="tag ' + (R.quaHan ? 't-bad">Quá hạn' : 't-cur">Chưa trả') + '</span></h3>' +
+    '<div class="mute">' + R.next.n + ' ngày · tính theo số dư hiện có, nếu trả gốc thêm sẽ tự tính lại</div>' +
+    R.next.segs.map(s => segHtml(s, L)).join('') + tronHtml(R.next) + '<div class="tot"><span>Lãi phải trả</span><span class="num">' + money(R.next.lai) + ' đ</span></div></div>';
+  h += R.periods.slice().reverse().map((p, i) => {
+    const diff = p.paid - p.lai;
+    return '<div class="card"><h3><span>Kỳ ' + (R.periods.length - i) + ': ' + fmtD(p.from) + ' → ' + fmtD(p.to) + '</span>' +
+      (diff === 0 ? '<span class="tag t-ok">Đã trả đủ</span>' : diff < 0 ? '<span class="tag t-bad">Thiếu ' + money(-diff) + ' đ</span>' : '<span class="tag t-cur">Dư ' + money(diff) + ' đ</span>') + '</h3>' +
+      '<div class="mute">' + p.n + ' ngày · ngày giao dịch ' + fmtD(p.tx.date) + '</div>' +
+      (p.sua ? '<div class="mute">Ngày đã trả lãi đến được sửa tay: ' + fmtD(p.prev) + ' → ' + fmtD(p.from) + '</div>' : '') +
+      p.segs.map(s => segHtml(s, L)).join('') + tronHtml(p) +
+      '<div class="tot"><span>Lãi phải trả</span><span class="num">' + money(p.lai) + ' đ</span></div>' +
+      '<div class="mute" style="text-align:right">Đã trả ' + money(p.paid) + ' đ</div></div>';
+  }).join('');
+  return h || '<div class="card empty">Chưa có kỳ lãi nào.</div>';
+}
+
+function vGd(L, R) {
+  const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
+  const tx = L.txs.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  return '<div class="card"><h3><span>Lịch sử giao dịch</span><span class="mute">' + tx.length + ' lần</span></h3>' +
+    (tx.length ? tx.map(t => {
+      const p = per[t.id];
+      return '<div class="tx"><div class="dot ' + (t.type === 'goc' ? 'd-goc">Gốc' : 'd-lai">Lãi') + '</div>' +
+      '<div><div>' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + '</div>' +
+      '<div class="mute">Ngày giao dịch: ' + fmtD(t.date) + '</div>' +
+      (t.type === 'lai' && t.laiDen ? '<div class="mute">Trả lãi đến ngày: <b>' + fmtD(t.laiDen) + '</b>' + (p ? ' (từ ' + fmtD(p.from) + ', ' + p.n + ' ngày)' : '') + '</div>' : '') +
+      (t.note ? '<div class="mute">' + esc(t.note) + '</div>' : '') + '</div>' +
+      '<div class="a num">' + money(t.amount) + ' đ</div>' +
+      '<button class="link del" data-x="del" data-id="' + esc(t.id) + '">' + (armed === t.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button></div>';
+    }).join('')
+      : '<div class="empty">Chưa có giao dịch. Bấm “+ Trả gốc” hoặc “+ Trả lãi” để ghi lại.</div>') +
+    '<div class="tot"><span>Gốc đã trả</span><span class="num">' + money(R.gocDaTra) + ' đ</span></div>' +
+    '<div class="tot" style="border:0"><span>Lãi đã trả</span><span class="num">' + money(R.laiDaTra) + ' đ</span></div></div>' +
+    '<div class="act"><button data-x="cpText">Sao chép để gửi Zalo</button><button data-x="cpXls">Sao chép sang Excel</button></div>';
+}
+
+function vHd(L) {
+  return '<div class="card"><dl class="info">' +
+    '<dt>Số hợp đồng</dt><dd>' + esc(L.soHD) + '</dd>' +
+    '<dt>Khách hàng</dt><dd>' + esc(L.tenKH || '—') + '</dd>' +
+    '<dt>Ngày vay</dt><dd>' + fmtD(L.ngayVay) + '</dd>' +
+    '<dt>Ngày đáo hạn</dt><dd>' + (L.ngayDaoHan ? fmtD(L.ngayDaoHan) : '—') + '</dd>' +
+    '<dt>Số tiền vay</dt><dd class="num">' + money(L.soTien) + ' đ</dd>' +
+    '<dt>Lãi suất</dt><dd>' + String(L.laiSuat).replace('.', ',') + '%/năm</dd></dl></div>' +
+    '<div class="act"><button data-x="editLoan">Sửa hợp đồng</button><button data-x="delLoan">' + (armed === 'loan' ? 'Bấm lần nữa để xoá' : 'Xoá hợp đồng') + '</button></div>' +
+    '<div class="card"><h3>Sao lưu dữ liệu</h3><p class="mute">Dữ liệu chỉ lưu trên máy này. Khi đổi điện thoại, bấm Sao lưu, gửi đoạn chữ cho chính mình qua Zalo, rồi dán vào máy mới.</p>' +
+    '<div class="act"><button data-x="backup">Sao lưu</button><button data-x="restore">Khôi phục</button></div></div>';
+}
+
+/* ---------- Biểu mẫu ---------- */
+const parseMoney = s => Number(String(s).replace(/\D/g, '')) || 0;
+function openSheet(html) { $('#sheet').innerHTML = html; $('#ov').classList.add('on'); const f = $('#sheet input,#sheet textarea'); if (f) setTimeout(() => f.focus(), 50); }
+function closeSheet() { $('#ov').classList.remove('on'); }
+
+function txForm(type) {
+  const L = loan(); if (!L) return;
+  const R = calc(L, todayS());
+  const lai = type === 'lai';
+  if (lai && !R.next) { toast('Khoản vay đã trả hết gốc và lãi'); return; }
+  openSheet('<h2>Ghi giao dịch</h2><form id="fTx" data-ty="' + type + '">' +
+    '<div class="seg2"><button type="button" data-ty="goc" aria-pressed="' + !lai + '">Trả gốc</button><button type="button" data-ty="lai" aria-pressed="' + lai + '">Trả lãi</button></div>' +
+    '<label for="tD">Ngày giao dịch</label><input id="tD" type="date" value="' + todayS() + '" required>' +
+    (lai ? '<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><label for="tF">Đã trả lãi đến ngày</label><input id="tF" type="date" value="' + R.laiDenCuoi + '" required></div>' +
+      '<div><label for="tL">Trả lãi đến ngày</label><input id="tL" type="date" value="' + R.next.to + '" required></div></div>' +
+      '<div class="mute" style="margin-top:6px">Máy tự điền ' + fmtD(R.laiDenCuoi) + (R.periods.length ? ' (lần trả lãi trước)' : ' (ngày vay)') + '. Nếu có lần trả lãi chưa ghi vào sổ, sửa lại ngày này.</div>' +
+      '<div id="tCalc"></div>' : '') +
+    '<label for="tA">Số tiền ' + (lai ? 'lãi' : 'gốc') + ' (đồng)' + (lai ? ' — tự tính, có thể sửa' : '') + '</label><input id="tA" class="money" inputmode="numeric" autocomplete="off" required>' +
+    '<label for="tN">Ghi chú (không bắt buộc)</label><input id="tN" maxlength="80" placeholder="VD: trả tại quầy">' +
+    '<div class="err" id="tE"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+  if (lai) laiPreview();
+}
+function laiErr(L, from, to) {
+  const R = calc(L, todayS());
+  if (!from) return 'Chọn ngày đã trả lãi đến.';
+  if (!to) return 'Chọn ngày trả lãi đến.';
+  if (from < L.ngayVay) return 'Ngày đã trả lãi đến không được trước ngày vay (' + fmtD(L.ngayVay) + ').';
+  if (from < R.laiDenCuoi) return 'Sổ đã ghi trả lãi đến ' + fmtD(R.laiDenCuoi) + '. Chọn từ ngày này trở đi để không tính lãi trùng (hoặc xoá giao dịch trả lãi trước đó).';
+  if (to <= from) return 'Ngày trả lãi đến phải sau ' + fmtD(from) + '.';
+  if (L.ngayDaoHan && to > L.ngayDaoHan) return 'Ngày trả lãi đến không được sau ngày đáo hạn (' + fmtD(L.ngayDaoHan) + ').';
+  return '';
+}
+function laiPreview() {
+  const L = loan(), from = $('#tF').value, to = $('#tL').value, box = $('#tCalc');
+  const bad = laiErr(L, from, to);
+  if (bad) { box.innerHTML = '<div class="err">' + bad + '</div>'; $('#tA').value = ''; return; }
+  const I = interest(L, from, to);
+  box.innerHTML = '<div class="card" style="margin-top:10px;background:var(--bg)"><div class="mute">Từ ' + fmtD(I.from) + ' đến ' + fmtD(I.to) + ': <b>' + I.n + ' ngày</b></div>' +
+    I.segs.map(s => segHtml(s, L)).join('') + tronHtml(I) + '<div class="tot"><span>Tiền lãi (làm tròn 500 đ)</span><span class="num">' + money(I.lai) + ' đ</span></div></div>';
+  $('#tA').value = money(I.lai);
+}
+function loanForm(edit) {
+  const L = edit ? loan() : { soHD: '', tenKH: '', ngayVay: todayS(), soTien: '', laiSuat: '', ngayDaoHan: '' };
+  openSheet('<h2>' + (edit ? 'Sửa hợp đồng' : 'Thêm hợp đồng vay') + '</h2><form id="fLoan" data-edit="' + (edit ? 1 : '') + '">' +
+    '<label for="lH">Số hợp đồng</label><input id="lH" required maxlength="40" value="' + esc(L.soHD) + '">' +
+    '<label for="lK">Tên khách hàng</label><input id="lK" maxlength="60" value="' + esc(L.tenKH) + '">' +
+    '<div class="row"><div><label for="lT">Số tiền vay (đồng)</label><input id="lT" class="money" inputmode="numeric" required value="' + (L.soTien ? money(L.soTien) : '') + '"></div>' +
+    '<div><label for="lV">Ngày vay</label><input id="lV" type="date" required value="' + L.ngayVay + '"></div></div>' +
+    '<div class="row"><div><label for="lS">Lãi suất</label><input id="lS" inputmode="decimal" required placeholder="VD: 12 hoặc 0,9" value="' + (L.laiSuat ? String(L.laiSuat).replace('.', ',') : '') + '"></div>' +
+    '<div><label for="lU">Đơn vị</label><select id="lU"><option value="y">%/năm</option><option value="m">%/tháng</option></select></div></div>' +
+    '<label for="lD">Ngày đáo hạn (không bắt buộc)</label><input id="lD" type="date" value="' + (L.ngayDaoHan || '') + '">' +
+    '<div class="err" id="lE"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+}
+
+document.addEventListener('change', e => { if (e.target.id === 'tL' || e.target.id === 'tF') laiPreview(); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'tL' || e.target.id === 'tF') laiPreview();
+  if (e.target.classList.contains('money')) { const n = parseMoney(e.target.value); e.target.value = n ? money(n) : ''; }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'fTx') {
+    const L = loan(), type = f.dataset.ty, amount = parseMoney($('#tA').value), date = $('#tD').value, err = $('#tE');
+    if (!date) return err.textContent = 'Chọn ngày giao dịch.';
+    if (date < L.ngayVay) return err.textContent = 'Ngày giao dịch không được trước ngày vay (' + fmtD(L.ngayVay) + ').';
+    if (!amount) return err.textContent = 'Nhập số tiền.';
+    const tx = { id: uid(), date, type, amount, note: $('#tN').value.trim() };
+    if (type === 'goc') {
+      const con = L.soTien - L.txs.filter(t => t.type === 'goc').reduce((x, t) => x + t.amount, 0);
+      if (amount > con) return err.textContent = 'Số tiền gốc vượt dư nợ còn lại (' + money(con) + ' đ).';
+    } else {
+      const from = $('#tF').value, to = $('#tL').value, bad = laiErr(L, from, to);
+      if (bad) return err.textContent = bad;
+      tx.laiTu = from; tx.laiDen = to;
+    }
+    L.txs.push(tx);
+    save(); closeSheet(); tab = 'gd'; render(); toast('Đã lưu giao dịch');
+  }
+  if (f.id === 'fLoan') {
+    const err = $('#lE'), soHD = $('#lH').value.trim(), soTien = parseMoney($('#lT').value), ngayVay = $('#lV').value, d = $('#lD').value;
+    let ls = Number($('#lS').value.replace(',', '.'));
+    if (!soHD) return err.textContent = 'Nhập số hợp đồng.';
+    if (!soTien) return err.textContent = 'Nhập số tiền vay.';
+    if (!ngayVay) return err.textContent = 'Chọn ngày vay.';
+    if (!(ls > 0)) return err.textContent = 'Nhập lãi suất lớn hơn 0.';
+    if ($('#lU').value === 'm') ls = Math.round(ls * 12 * 10000) / 10000;
+    if (ls > 100) return err.textContent = 'Lãi suất có vẻ chưa đúng, kiểm tra lại đơn vị.';
+    if (d && d <= ngayVay) return err.textContent = 'Ngày đáo hạn phải sau ngày vay.';
+    const data = { soHD, tenKH: $('#lK').value.trim(), soTien, ngayVay, laiSuat: ls, ngayDaoHan: d || '' };
+    if (f.dataset.edit) Object.assign(loan(), data);
+    else { const L = { id: uid(), txs: [], ...data }; db.loans.push(L); db.cur = L.id; }
+    save(); closeSheet(); tab = 'ky'; render(); toast('Đã lưu hợp đồng');
+  }
+});
+
+function exportText(L, R) {
+  const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
+  const tx = L.txs.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  return [TEN_QUY.toUpperCase() + ' — ĐT ' + HOTLINE, 'LỊCH SỬ GIAO DỊCH KHOẢN VAY', 'Số HĐ: ' + L.soHD + (L.tenKH ? ' — ' + L.tenKH : ''),
+    'Ngày vay: ' + fmtD(L.ngayVay) + ' | Số tiền vay: ' + money(L.soTien) + ' đ | Lãi suất: ' + String(L.laiSuat).replace('.', ',') + '%/năm', '',
+    ...tx.map((t, i) => { const p = per[t.id];
+      return (i + 1) + '. Ngày GD ' + fmtD(t.date) + ' — ' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + ': ' + money(t.amount) + ' đ' +
+        (t.laiDen ? ' (lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + (p ? ', ' + p.n + ' ngày' : '') + ')' : '') + (t.note ? ' — ' + t.note : ''); }), '',
+    'Gốc đã trả: ' + money(R.gocDaTra) + ' đ', 'Lãi đã trả: ' + money(R.laiDaTra) + ' đ', 'Dư nợ gốc hiện tại: ' + money(R.soDu) + ' đ',
+    'Đã trả lãi đến ngày: ' + fmtD(R.laiDenCuoi),
+    R.next ? 'Lãi kỳ tới ' + fmtD(R.next.from) + ' – ' + fmtD(R.next.to) + ' (' + R.next.n + ' ngày): ' + money(R.next.lai) + ' đ' : '',
+    'Xuất ngày ' + fmtD(todayS())].filter(Boolean).join('\n');
+}
+function exportXls(L, R) {
+  const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
+  const rows = [['Ngày giao dịch', 'Loại', 'Số tiền', 'Lãi từ ngày', 'Trả lãi đến ngày', 'Số ngày', 'Ghi chú']];
+  L.txs.slice().sort((a, b) => a.date < b.date ? -1 : 1).forEach(t => { const p = per[t.id];
+    rows.push([fmtD(t.date), t.type === 'goc' ? 'Trả gốc' : 'Trả lãi', t.amount, p ? fmtD(p.from) : '', t.laiDen ? fmtD(t.laiDen) : '', p ? p.n : '', t.note || '']); });
+  rows.push([], ['Kỳ', 'Từ ngày', 'Đến ngày', 'Số ngày', 'Số dư', 'Tiền lãi']);
+  R.periods.forEach((p, i) => p.segs.forEach(s => rows.push(['Kỳ ' + (i + 1), fmtD(s.from), fmtD(s.to), s.n, s.bal, s.lai])));
+  return rows.map(r => r.join('\t')).join('\n');
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'ov') return closeSheet();
+  const ty = e.target.closest('[data-ty]');
+  if (ty) { if ($('#fTx').dataset.ty !== ty.dataset.ty) txForm(ty.dataset.ty); return; }
+  const tb = e.target.closest('.tabs button');
+  if (tb) { tab = tb.dataset.t; armed = null; return render(); }
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const L = loan(), x = b.dataset.x;
+  if (x === 'close') closeSheet();
+  if (x === 'newLoan') loanForm(false);
+  if (x === 'editLoan') loanForm(true);
+  if (x === 'del') { if (armed === b.dataset.id) { L.txs = L.txs.filter(t => t.id !== b.dataset.id); armed = null; save(); toast('Đã xoá'); } else armed = b.dataset.id; render(); }
+  if (x === 'delLoan') { if (armed === 'loan') { db.loans = db.loans.filter(l => l !== L); db.cur = db.loans[0]?.id; armed = null; tab = 'ky'; save(); toast('Đã xoá hợp đồng'); } else armed = 'loan'; render(); }
+  if (x === 'cpText') copy(exportText(L, calc(L, todayS())), 'Đã sao chép — dán vào Zalo hoặc tin nhắn');
+  if (x === 'cpXls') copy(exportXls(L, calc(L, todayS())), 'Đã sao chép — mở Excel và dán vào ô A1');
+  if (x === 'backup') copy(JSON.stringify(db), 'Đã sao chép dữ liệu sao lưu');
+  if (x === 'restore') openSheet('<h2>Khôi phục dữ liệu</h2><p class="mute">Dán đoạn sao lưu vào ô dưới. Dữ liệu hiện tại trên máy sẽ được thay thế.</p><textarea id="rT"></textarea><div class="err" id="rE"></div><div class="act"><button data-x="close">Huỷ</button><button class="pri" data-x="doRestore">Khôi phục</button></div>');
+  if (x === 'doRestore') {
+    try { const d = JSON.parse($('#rT').value); if (!Array.isArray(d.loans)) throw 0; db = d; save(); closeSheet(); tab = 'ky'; render(); toast('Đã khôi phục'); }
+    catch (er) { $('#rE').textContent = 'Đoạn dữ liệu không hợp lệ.'; }
+  }
+});
+$('#sel').addEventListener('change', e => { if (e.target.value === '__new') { render(); return loanForm(false); } db.cur = e.target.value; armed = null; save(); render(); });
+$('#bGoc').addEventListener('click', () => txForm('goc'));
+$('#bLai').addEventListener('click', () => txForm('lai'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+render();
+}
+</script>
+<script>try{if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js")}catch(e){}</script>
+</body>
+</html>

@@ -98,6 +98,7 @@ textarea{width:100%;min-height:120px;font-size:15px;border-radius:12px;border:2p
     <button role="tab" data-t="sl" aria-selected="false">Sao lưu</button>
   </nav>
   <main id="view"></main>
+  <p style="text-align:center;color:var(--mute);font-size:14px;margin-top:28px">Bản cập nhật 30/11/2026 (2)</p>
 </div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -251,15 +252,16 @@ function vGd(L, R) {
       (t.type === 'lai' && t.laiDen ? '<span class="s">Lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + '</span>' : '') +
       '<button class="link" data-x="del" data-id="' + esc(t.id) + '">' + (armed === t.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button></div>';
   }).join('') : '<div class="empty">Không có lần trả nào</div>';
-  return '<div class="card"><div class="it" style="border:0;padding-bottom:4px"><span class="t" style="color:var(--cover)">' + title + '</span></div>' + list +
-    (q && tx.length ? '<div class="it"><span class="t">Tổng gốc đã trả</span><span class="a num">' + money(sum('goc')) + ' đ</span></div>' +
-      '<div class="it"><span class="t">Tổng lãi đã trả</span><span class="a num">' + money(sum('lai')) + ' đ</span></div>' : '') + '</div>' +
-    (tx.length ? '<button class="full" data-x="cpText">Gửi qua Zalo</button>' : '') +
-    '<div class="card" style="padding:14px 16px"><div class="sh">Tra cứu</div>' +
+  return '<div class="card" style="padding:14px 16px"><div class="sh">Tra cứu</div>' +
     '<div class="row"><div>' + dateInput('qF', 'Từ ngày', q ? q.from : L.ngayVay) + '</div><div>' + dateInput('qT', 'Đến ngày', q ? q.to : T) + '</div></div>' +
     '<div class="err" id="qErr" style="min-height:0"></div>' +
     '<button class="pri full" data-x="search">Xem</button>' +
-    (q ? '<button class="link2" data-x="unsearch">Trở lại tháng trước và tháng này</button>' : '') + '</div>';
+    (q ? '<button class="link2" data-x="unsearch">Trở lại tháng trước và tháng này</button>' : '') + '</div>' +
+    '<div class="card"><div class="it" style="border:0;padding-bottom:4px"><span class="t" style="color:var(--cover)">' + title + '</span></div>' + list +
+    (q && tx.length ? '<div class="it"><span class="t">Tổng gốc đã trả</span><span class="a num">' + money(sum('goc')) + ' đ</span></div>' +
+      '<div class="it"><span class="t">Tổng lãi đã trả</span><span class="a num">' + money(sum('lai')) + ' đ</span></div>' : '') + '</div>' +
+    (tx.length ? '<button class="full" data-x="cpText">Gửi qua Zalo</button>' : '') +
+    '';
 }
 
 function vLs(L) {

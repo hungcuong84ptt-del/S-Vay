@@ -234,17 +234,32 @@ function render() {
   $('#view').innerHTML = tab === 'gd' ? vGd(L, R) : tab === 'ls' ? vLs(L) : tab === 'sl' ? vSl() : vHd(L, R);
 }
 
+let q = null;                       // null = tháng trước + tháng này; {from,to} = tra cứu
+function defRange() { const d = new Date(), y = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(), m = d.getMonth() === 0 ? 12 : d.getMonth();
+  return { from: y + '-' + String(m).padStart(2, '0') + '-01', to: '9999-12-31' }; }
 function vGd(L, R) {
   const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
-  const tx = L.txs.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-  if (!tx.length) return '<div class="card empty">Chưa có lần trả nào</div>';
-  return '<div class="card">' + tx.map(t => {
+  const rg = q || defRange();
+  const tx = L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const sum = ty => tx.filter(t => t.type === ty).reduce((x, t) => x + t.amount, 0);
+  const T = todayS();
+  const title = q ? 'Từ ' + fmtD(q.from) + ' đến ' + fmtD(q.to) : 'Tháng ' + rg.from.slice(5, 7).replace(/^0/, '') + ' và tháng ' + T.slice(5, 7).replace(/^0/, '') + '/' + T.slice(0, 4);
+  const list = tx.length ? tx.map(t => {
     const p = per[t.id];
     return '<div class="it"><span class="t">' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + '</span><span class="a num">' + money(t.amount) + ' đ</span>' +
       '<span class="s">Ngày ' + fmtD(t.date) + '</span>' +
       (t.type === 'lai' && t.laiDen ? '<span class="s">Lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + '</span>' : '') +
       '<button class="link" data-x="del" data-id="' + esc(t.id) + '">' + (armed === t.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button></div>';
-  }).join('') + '</div><button class="full" data-x="cpText">Gửi lịch sử qua Zalo</button>';
+  }).join('') : '<div class="empty">Không có lần trả nào</div>';
+  return '<div class="card"><div class="it" style="border:0;padding-bottom:4px"><span class="t" style="color:var(--cover)">' + title + '</span></div>' + list +
+    (q && tx.length ? '<div class="it"><span class="t">Tổng gốc đã trả</span><span class="a num">' + money(sum('goc')) + ' đ</span></div>' +
+      '<div class="it"><span class="t">Tổng lãi đã trả</span><span class="a num">' + money(sum('lai')) + ' đ</span></div>' : '') + '</div>' +
+    (tx.length ? '<button class="full" data-x="cpText">Gửi qua Zalo</button>' : '') +
+    '<div class="card" style="padding:14px 16px"><div class="sh">Tra cứu</div>' +
+    '<div class="row"><div>' + dateInput('qF', 'Từ ngày', q ? q.from : L.ngayVay) + '</div><div>' + dateInput('qT', 'Đến ngày', q ? q.to : T) + '</div></div>' +
+    '<div class="err" id="qErr" style="min-height:0"></div>' +
+    '<button class="pri full" data-x="search">Xem</button>' +
+    (q ? '<button class="link2" data-x="unsearch">Trở lại tháng trước và tháng này</button>' : '') + '</div>';
 }
 
 function vLs(L) {
@@ -400,7 +415,8 @@ document.addEventListener('submit', e => {
 
 function exportText(L, R) {
   const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
-  const tx = L.txs.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const rg = q || defRange();
+  const tx = L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? -1 : 1);
   return ['HĐ ' + L.soHD + (L.tenKH ? ' – ' + L.tenKH : ''), 'Vay ' + money(L.soTien) + ' đ ngày ' + fmtD(L.ngayVay), '',
     ...tx.map(t => { const p = per[t.id];
       return fmtD(t.date) + ': ' + (t.type === 'goc' ? 'Trả gốc ' : 'Trả lãi ') + money(t.amount) + ' đ' + (t.laiDen ? ' (lãi ' + (p ? 'từ ' + fmtD(p.from) + ' ' : '') + 'đến ' + fmtD(t.laiDen) + ')' : ''); }),
@@ -422,6 +438,13 @@ document.addEventListener('click', e => {
   if (x === 'delRate') { if (armed === b.dataset.id) { L.rates = (L.rates || []).filter(r => r.id !== b.dataset.id); armed = null; save(); toast('Đã xoá'); } else armed = b.dataset.id; render(); }
   if (x === 'delLoan') { if (armed === 'loan') { db.loans = db.loans.filter(l => l !== L); db.cur = db.loans[0]?.id || null; armed = null; tab = 'gd'; save(); toast('Đã xoá hợp đồng'); } else armed = 'loan'; render(); }
   if (x === 'cpText') copy(exportText(L, calc(L, todayS())), 'Đã chép. Mở Zalo và dán để gửi');
+  if (x === 'search') {
+    const from = readDate($('#qF').value), to = readDate($('#qT').value);
+    if (!from || !to) { $('#qErr').textContent = 'Ngày chưa đúng'; return; }
+    if (to < from) { $('#qErr').textContent = '"Đến ngày" phải sau "Từ ngày"'; return; }
+    q = { from, to }; armed = null; render(); window.scrollTo({ top: document.querySelector('.tabs').offsetTop - 8 });
+  }
+  if (x === 'unsearch') { q = null; render(); }
   if (x === 'backup') { copy(JSON.stringify(db), 'Đã chép. Gửi cho chính mình qua Zalo để giữ'); markBk(); }
   if (x === 'bkFile') bkFile();
   if (x === 'doRestoreData') { if (pending) { db = pending; pending = null; save(); closeSheet(); tab = 'gd'; render(); toast('Đã khôi phục'); } }
@@ -431,7 +454,7 @@ document.addEventListener('click', e => {
     if (!d) $('#err').textContent = 'Đoạn dán vào không đúng'; else askRestore(d);
   }
 });
-$('#sel').addEventListener('change', e => { if (e.target.value === '__new') { render(); return loanForm(false); } db.cur = e.target.value; armed = null; save(); render(); });
+$('#sel').addEventListener('change', e => { if (e.target.value === '__new') { render(); return loanForm(false); } db.cur = e.target.value; armed = null; q = null; save(); render(); });
 $('#bGoc').addEventListener('click', gocForm);
 $('#bLai').addEventListener('click', laiForm);
 let pending = null;
@@ -463,7 +486,7 @@ document.addEventListener('change', e => {
   const f = e.target.files[0]; e.target.value = '';
   f.text().then(s => { const d = parseBk(s); if (d) askRestore(d); else toast('Tệp này không phải tệp sao lưu Sổ vay'); }).catch(() => toast('Không đọc được tệp'));
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Enter' && (e.target.id === 'qF' || e.target.id === 'qT')) document.querySelector('[data-x=search]').click(); });
 render();
 }
 </script>

@@ -324,7 +324,7 @@ function loanForm(edit) {
     moneyInput('lT', 'Số tiền vay', L.soTien) + dateInput('lV', 'Ngày vay', L.ngayVay) +
     '<div class="row"><div><label for="lS">Lãi suất</label><input id="lS" inputmode="decimal" placeholder="VD: 10,5" value="' + (L.laiSuat ? pct(L.laiSuat) : '') + '"></div>' +
     '<div><label for="lU">Tính theo</label><select id="lU"><option value="y">%/năm</option><option value="m">%/tháng</option></select></div></div>' +
-    dateInput('lD', 'Ngày đáo hạn', L.ngayDaoHan) +
+    dateInput('lD', 'Ngày đáo hạn', L.ngayDaoHan).replace('<input ', '<input data-auto="' + (!L.ngayDaoHan || (L.ngayVay && L.ngayDaoHan === addMonths(L.ngayVay, 12)) ? 1 : 0) + '" ') +
     '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
 }
 function rateForm() {
@@ -335,17 +335,24 @@ function rateForm() {
 }
 const readRate = (id, unit) => { let r = Number($(id).value.replace(',', '.')); if ($(unit).value === 'm') r = Math.round(r * 12 * 10000) / 10000; return r; };
 
+function autoDaoHan() {          // đáo hạn = ngày vay + 12 tháng, trừ khi khách đã tự sửa
+  const v = $('#lV'), d = $('#lD'); if (!v || !d) return;
+  const iso = readDate(v.value);
+  if (iso && d.dataset.auto !== '0') { d.value = fmtD(addMonths(iso, 12)); d.dataset.auto = '1'; }
+}
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.classList.contains('money')) { const n = parseMoney(el.value); el.value = n ? money(n) : ''; }
   if (el.classList.contains('date')) {
     el.value = fmtTyping(el.value);
     if (el.id === 'tF' || el.id === 'tL') laiCalc();
+    if (el.id === 'lV') autoDaoHan();
+    if (el.id === 'lD') el.dataset.auto = el.value ? '0' : '1';
   }
 });
 document.addEventListener('focusout', e => {      // gõ 301126 → 30/11/2026
   const el = e.target;
-  if (el.classList && el.classList.contains('date')) { const iso = readDate(el.value); if (iso) el.value = fmtD(iso); if (el.id === 'tF' || el.id === 'tL') laiCalc(); }
+  if (el.classList && el.classList.contains('date')) { const iso = readDate(el.value); if (iso) el.value = fmtD(iso); if (el.id === 'tF' || el.id === 'tL') laiCalc(); if (el.id === 'lV') autoDaoHan(); }
 });
 document.addEventListener('submit', e => {
   e.preventDefault();

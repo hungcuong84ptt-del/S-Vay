@@ -178,7 +178,7 @@ const pct = v => String(v).replace('.', ',');
 const todayS = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const KEY = 'qtd-loans-v2';
-const PHIEN_BAN = '30/11/2026 (5)';
+const PHIEN_BAN = '30/11/2026 (6)';
 
 /* ---- Ô ngày: gõ 30112026 → 30/11/2026 ---- */
 function fmtTyping(v) {
@@ -243,13 +243,18 @@ function defRange(L) {               // tháng có giao dịch gần nhất
   const y = +last.slice(0, 4), m = +last.slice(5, 7), end = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { from: last.slice(0, 8) + '01', to: last.slice(0, 8) + String(end).padStart(2, '0') };
 }
+function ganNhat(L) {               // lần trả lãi gần nhất (theo ngày trả lãi đến) + lần trả gốc gần nhất
+  const by = (a, b, k) => (a[k] || a.date) > (b[k] || b.date) ? a : b;
+  const lai = L.txs.filter(t => t.type === 'lai'), goc = L.txs.filter(t => t.type === 'goc');
+  return [lai.length ? lai.reduce((a, b) => by(a, b, 'laiDen')) : null, goc.length ? goc.reduce((a, b) => by(a, b, 'date')) : null].filter(Boolean);
+}
 function vGd(L, R) {
   const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
   const rg = q || defRange(L);
-  const tx = L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const tx = q ? L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0) : ganNhat(L);
   const sum = ty => tx.filter(t => t.type === ty).reduce((x, t) => x + t.amount, 0);
   const T = todayS();
-  const title = q ? 'Từ ' + fmtD(q.from) + ' đến ' + fmtD(q.to) : 'Tháng ' + rg.from.slice(5, 7).replace(/^0/, '') + '/' + rg.from.slice(0, 4);
+  const title = q ? 'Từ ' + fmtD(q.from) + ' đến ' + fmtD(q.to) : 'Lần trả gần nhất';
   const list = tx.length ? tx.map(t => {
     const p = per[t.id];
     return '<div class="it"><span class="t">' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + '</span><span class="a num">' + money(t.amount) + ' đ</span>' +
@@ -261,7 +266,7 @@ function vGd(L, R) {
     '<div class="row"><div>' + dateInput('qF', 'Từ ngày', q ? q.from : L.ngayVay) + '</div><div>' + dateInput('qT', 'Đến ngày', q ? q.to : T) + '</div></div>' +
     '<div class="err" id="qErr" style="min-height:0"></div>' +
     '<button class="pri full" data-x="search">Xem</button>' +
-    (q ? '<button class="link2" data-x="unsearch">Trở lại tháng gần nhất</button>' : '') + '</div>' +
+    (q ? '<button class="link2" data-x="unsearch">Trở lại lần trả gần nhất</button>' : '') + '</div>' +
     '<div class="card"><div class="it" style="border:0;padding-bottom:4px"><span class="t" style="color:var(--cover)">' + title + '</span></div>' + list +
     (q && tx.length ? '<div class="it"><span class="t">Tổng gốc đã trả</span><span class="a num">' + money(sum('goc')) + ' đ</span></div>' +
       '<div class="it"><span class="t">Tổng lãi đã trả</span><span class="a num">' + money(sum('lai')) + ' đ</span></div>' : '') + '</div>' +
@@ -423,7 +428,7 @@ document.addEventListener('submit', e => {
 function exportText(L, R) {
   const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
   const rg = q || defRange(L);
-  const tx = L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? -1 : 1);
+  const tx = (q ? L.txs.filter(t => t.date >= rg.from && t.date <= rg.to) : ganNhat(L)).sort((a, b) => a.date < b.date ? -1 : 1);
   return ['HĐ ' + L.soHD + (L.tenKH ? ' – ' + L.tenKH : ''), 'Vay ' + money(L.soTien) + ' đ ngày ' + fmtD(L.ngayVay), '',
     ...tx.map(t => { const p = per[t.id];
       return fmtD(t.date) + ': ' + (t.type === 'goc' ? 'Trả gốc ' : 'Trả lãi ') + money(t.amount) + ' đ' + (t.laiDen ? ' (đến ngày ' + fmtD(t.laiDen) + ')' : ''); }),
